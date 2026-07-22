@@ -23,7 +23,6 @@ class HandTracker:
             options
         )
 
-
     def detect(self, frame):
 
         rgb_frame = mp.Image(

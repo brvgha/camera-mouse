@@ -10,7 +10,6 @@ class MovingAverage:
             maxlen=window_size
         )
 
-
     def smooth(self, point):
 
         self.points.append(point)
