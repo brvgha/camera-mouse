@@ -1,3 +1,4 @@
+from utils.utils import calculate_dist
 from utils.utils import set_screen_coordinates
 from utils.utils import set_fingers_coordinates
 from utils.utils import set_fingers
@@ -7,16 +8,19 @@ from utils.utils import move_to
 from utils.utils import get_screen_dimensions
 from utils.utils import tracking
 from modules.hand_tracker import HandTracker
+from modules.smoothing import MovingAverage
 import cv2
 
 
 def run():
     tracker = HandTracker()
+    smoother = MovingAverage(window_size=5)
 
     screen_width, screen_height = get_screen_dimensions()
 
     camera = cv2.VideoCapture(0)
-
+    camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 
     while True:
 
@@ -69,9 +73,13 @@ def run():
                 l_x,
                 l_y
             )
+
+            # Smooth the movement
+            smooth_x, smooth_y = smoother.smooth((move_x, move_y))
+
             move_to(
-                int(move_x * screen_width),
-                int(move_y * screen_height)
+                int(smooth_x * screen_width),
+                int(smooth_y * screen_height)
             )
 
             thumb_x = int(
@@ -86,15 +94,22 @@ def run():
             tracking(frame, f_x, f_y, (0,255,0))
             # Track the thumb movement
             tracking(frame, t_x, t_y, (0,0,255))
+            # Track the middle finger movement
+            tracking(frame, m_x, m_y, (0,255,255))
 
-            mouse_click(f_x, f_y, t_x, t_y)
+            if calculate_dist(m_x, m_y, t_x, t_y) < 0.05:
+                mouse_click(True)
+            else:
+                if calculate_dist(f_x, f_y, t_x, t_y) < 0.05:
+                    mouse_click(False)
+            
+            
 
 
         cv2.imshow(
             "Camera Mouse",
             frame
         )
-
 
         if cv2.waitKey(1) == ord("q"):
             break
